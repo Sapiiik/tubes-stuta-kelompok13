@@ -1,0 +1,41 @@
+# Build output
+*.exe
+*.o
+*.obj
+*.out
+*.a
+*.lib
+*.dll
+*.so
+*.pdb
+*.ilk
+bin/
+build/
+obj/
+Debug/
+Release/
+x64/
+
+# IDE
+.vscode/
+.vs/
+*.cbp
+*.layout
+*.depend
+*.dev
+.idea/
+
+# Memory checker logs
+DrMemory-*/
+results.txt
+vgcore.*
+
+# Catatan dan pengaturan lokal
+.claude/
+reports/
+research_notes/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
