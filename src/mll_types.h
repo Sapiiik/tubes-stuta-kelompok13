@@ -39,7 +39,7 @@ typedef struct elmTeam     *adrTeam;
 typedef struct elmRelasi   *adrRelasi;
 typedef struct elmKarakter *adrKarakter;
 
-// ---------- CHILD: Karakter (lane Dika) ----------
+// ---------- CHILD: Karakter (lane Andhika) ----------
 struct infoKarakter {
     std::string idKarakter;   // kunci unik, contoh "C01"
     std::string nama;         // "Bennett"

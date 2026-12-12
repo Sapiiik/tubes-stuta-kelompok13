@@ -1,7 +1,7 @@
 // main.cpp
 // Menu console Sistem Pengelolaan Komposisi Tim dan Karakter Genshin Impact (MLL Tipe A).
-// Kelompok 13. Dikerjakan bersama (Abdullah & Dika).
-// Status: Progress 1 -> spec a, b, c, f, g, h, i, j, k aktif. Menu spec lain ditandai "belum tersedia".
+// Kelompok 13. Dikerjakan bersama (Abdullah & Andhika).
+// Status: Progress 2 -> semua spec aktif kecuali n, p, s (Progress 3, ditandai "belum tersedia").
 
 #include <iostream>
 #include <string>
@@ -101,8 +101,19 @@ void tungguEnter() {
     bacaBaris("\nTekan Enter untuk lanjut...", tmp);
 }
 
-void belumTersedia(const string &spec, const string &progress) {
-    cout << "  [INFO] Spec " << spec << " belum tersedia (dikerjakan di " << progress << ").\n";
+// Konfirmasi sebelum hapus. Hanya menerima y/n; saat EOF dianggap "tidak" supaya data tidak terhapus.
+bool konfirmasi(const string &prompt) {
+    string s;
+    while (bacaBaris(prompt + " (y/n): ", s)) {
+        if (s == "y" || s == "Y") return true;
+        if (s == "n" || s == "N") return false;
+        cout << "  [ERROR] Ketik y atau n.\n";
+    }
+    return false;
+}
+
+void belumTersedia(const string &spec) {
+    cout << "  [INFO] Spec " << spec << " belum tersedia, akan hadir di Progress 3.\n";
 }
 
 // ===================== Pesan status =====================
@@ -194,7 +205,21 @@ void menuTeam(ListTeam &LT) {
             if (g_inputHabis) break;   // EOF di tengah form: jangan insert data setengah jadi
             cetakStatusInsert(insertTeam(LT, X), "team");
         } else if (p == 2) {
-            belumTersedia("d", "Progress 2");
+            string id = bacaLine("  ID Team: ");
+            if (g_inputHabis) break;
+            adrTeam P = findTeam(LT, id);
+            if (P == nullptr) {
+                cout << "  [ERROR] Team " << id << " tidak ditemukan.\n";
+            } else {
+                cout << "  Team " << P->info.idTeam << " (" << P->info.namaTeam << ") akan dihapus, "
+                     << countRelasiTeam(P) << " relasi ikut terhapus. Data karakter tetap ada.\n";
+                if (konfirmasi("  Lanjut hapus?")) {
+                    deleteTeam(LT, id);      // P tidak boleh dipakai lagi setelah ini
+                    cout << "  [OK] Team " << id << " berhasil dihapus.\n";
+                } else {
+                    cout << "  [BATAL] Team tidak dihapus.\n";
+                }
+            }
         } else if (p == 3) {
             string id = bacaLine("  ID Team: ");
             adrTeam P = findTeam(LT, id);
@@ -221,7 +246,7 @@ void menuTeam(ListTeam &LT) {
 
 // ===================== S2 Kelola Karakter =====================
 
-void menuKarakter(ListKarakter &LK) {
+void menuKarakter(ListKarakter &LK, ListTeam &LT) {
     const string ELEMEN[] = {"Pyro", "Hydro", "Electro", "Cryo", "Anemo", "Geo", "Dendro"};
     const string ROLE[]   = {"Main DPS", "Sub DPS", "Support", "Healer"};
     int p;
@@ -239,7 +264,21 @@ void menuKarakter(ListKarakter &LK) {
             if (g_inputHabis) break;   // EOF di tengah form: jangan insert data setengah jadi
             cetakStatusInsert(insertKarakter(LK, X), "karakter");
         } else if (p == 2) {
-            belumTersedia("e", "Progress 2");
+            string id = bacaLine("  ID Karakter: ");
+            if (g_inputHabis) break;
+            adrKarakter C = findKarakter(LK, id);
+            if (C == nullptr) {
+                cout << "  [ERROR] Karakter " << id << " tidak ditemukan.\n";
+            } else {
+                cout << "  Karakter " << C->info.idKarakter << " (" << C->info.nama << ") akan dihapus, "
+                     << countRelasiKarakter(LT, C) << " relasi ikut terhapus. Data team tetap ada.\n";
+                if (konfirmasi("  Lanjut hapus?")) {
+                    deleteKarakter(LK, LT, id);   // C tidak boleh dipakai lagi setelah ini
+                    cout << "  [OK] Karakter " << id << " berhasil dihapus.\n";
+                } else {
+                    cout << "  [BATAL] Karakter tidak dihapus.\n";
+                }
+            }
         } else if (p == 3) {
             string id = bacaLine("  ID Karakter: ");
             adrKarakter C = findKarakter(LK, id);
@@ -288,9 +327,11 @@ void menuKomposisi(ListTeam &LT, ListKarakter &LK) {
             else
                 cout << "  [TIDAK] " << C->info.nama << " bukan anggota " << P->info.namaTeam << ".\n";
         } else if (p == 4) {
-            belumTersedia("l", "Progress 2");
+            string t = bacaLine("  ID Team     : ");
+            if (g_inputHabis) break;
+            if (!showKarakterDariTeam(LT, t)) cetakStatusRelasi(REL_TEAM_TIDAK_ADA);
         } else if (p == 5) {
-            belumTersedia("s", "Progress 3");
+            belumTersedia("s");
         } else if (p != 0) {
             pilihanTidakAda(5);
         }
@@ -300,22 +341,37 @@ void menuKomposisi(ListTeam &LT, ListKarakter &LK) {
 
 // ===================== S4 Laporan =====================
 
-void menuLaporan() {
+void menuLaporan(const ListTeam &LT, const ListKarakter &LK) {
     int p;
     do {
         cout << "\n=== LAPORAN & STATISTIK ===\n"
              << "[1] Team + karakter (m)\n[2] Karakter + team (n)\n[3] Team pemakai karakter X (o)\n"
              << "[4] Jumlah anggota tiap team (p)\n[5] Jumlah team karakter X (q)\n[6] Karakter belum dipakai (r)\n[0] Kembali\n";
         p = bacaInt("Pilih > ");
-        switch (p) {
-            case 1: belumTersedia("m", "Progress 2"); break;
-            case 2: belumTersedia("n", "Progress 3"); break;
-            case 3: belumTersedia("o", "Progress 2"); break;
-            case 4: belumTersedia("p", "Progress 3"); break;
-            case 5: belumTersedia("q", "Progress 2"); break;
-            case 6: belumTersedia("r", "Progress 2"); break;
-            case 0: break;
-            default: pilihanTidakAda(6);
+        if (p == 1) {
+            showTeamDanKarakter(LT);
+        } else if (p == 2) {
+            belumTersedia("n");
+        } else if (p == 3) {
+            string k = bacaLine("  ID Karakter : ");
+            if (g_inputHabis) break;
+            if (!showTeamDariKarakter(LK, LT, k)) cetakStatusRelasi(REL_KARAKTER_TIDAK_ADA);
+        } else if (p == 4) {
+            belumTersedia("p");
+        } else if (p == 5) {
+            string k = bacaLine("  ID Karakter : ");
+            if (g_inputHabis) break;
+            adrKarakter C = findKarakter(LK, k);
+            if (C == nullptr) {
+                cetakStatusRelasi(REL_KARAKTER_TIDAK_ADA);
+            } else {
+                cout << "  " << C->info.nama << " dipakai di " << countRelasiKarakter(LT, C) << " team.\n";
+            }
+        } else if (p == 6) {
+            cout << "Karakter yang belum dipakai: " << countKarakterTanpaRelasi(LK, LT) << "\n";
+            showKarakterTanpaRelasi(LK, LT);
+        } else if (p != 0) {
+            pilihanTidakAda(6);
         }
         if (p != 0) tungguEnter();
     } while (p != 0);
@@ -339,9 +395,9 @@ int main() {
         p = bacaInt("Pilih menu > ");
         switch (p) {
             case 1: menuTeam(LT); break;
-            case 2: menuKarakter(LK); break;
+            case 2: menuKarakter(LK, LT); break;
             case 3: menuKomposisi(LT, LK); break;
-            case 4: menuLaporan(); break;
+            case 4: menuLaporan(LT, LK); break;
             case 0: break;
             default: pilihanTidakAda(4);
         }

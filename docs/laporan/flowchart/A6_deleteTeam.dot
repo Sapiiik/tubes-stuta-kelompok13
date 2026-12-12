@@ -1,0 +1,19 @@
+digraph G { graph [rankdir=TB, nodesep=0.55, ranksep=0.42, margin=0.1, bgcolor=white]; node [fontname="Calibri", fontsize=13, color=black, shape=box, margin="0.14,0.09"]; edge [fontname="Calibri", fontsize=12, arrowsize=0.8];
+mulai [shape=box, style=rounded, label="Mulai\ndeleteTeam(L, idTeam)"];
+init [label="prev = nullptr; P = L.first"];
+cari [shape=diamond, margin="0.02,0.02", label="P != nullptr dan\nP->info.idTeam != idTeam?"];
+maju [label="prev = P\nP = P->next"];
+ada [shape=diamond, label="P == nullptr?"];
+gagal [style=rounded, label="return false\n(team tidak ditemukan)"];
+rel [label="deleteAllRelasi(P)\n(bebaskan semua node relasi milik P)"];
+pos [shape=diamond, label="prev == nullptr?\n(P team pertama)"];
+first [label="L.first = P->next\n(kasus pertama / satu-satunya)"];
+mid [label="prev->next = P->next\n(kasus tengah / terakhir)"];
+del [label="P->next = nullptr\ndeallocateTeam(P)\n(node karakter TIDAK dihapus)"];
+ok [style=rounded, label="return true\nSelesai"];
+mulai->init->cari; cari->ada [label="  Tidak"]; ada->rel [label="  Tidak"]; rel->pos;
+{rank=same; cari; maju} {rank=same; ada; gagal}
+cari:e->maju:w [label="Ya", minlen=2]; maju:s->cari:se [constraint=false];
+ada->gagal [label="Ya", minlen=2];
+pos->first [label="   Ya"]; pos->mid [label="  Tidak"]; first->del; mid->del; del->ok;
+}

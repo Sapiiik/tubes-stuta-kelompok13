@@ -1,6 +1,7 @@
 // team.cpp
 // Implementasi modul PARENT (Team) + RELASI. PIC: Abdullah.
 // Progress 1: primitif Team & Relasi, spec a, c, g, i, j, helper p (countRelasiTeam), destroyListTeam.
+// Progress 2: spec d, l, m.
 // Tanpa STL container; hanya std::string dan iostream/iomanip.
 
 #include "team.h"
@@ -86,6 +87,31 @@ adrTeam findTeam(const ListTeam &L, const string &idTeam) {
         P = P->next;
     }
     return P;   // nullptr jika list kosong atau tidak ketemu
+}
+
+// spec d: relasi dibebaskan dulu, baru node team dilepas dan dihapus. Karakter TIDAK disentuh.
+bool deleteTeam(ListTeam &L, const string &idTeam) {
+    // Find-with-predecessor: cari P beserta elemen sebelumnya (prev).
+    adrTeam prev = nullptr;
+    adrTeam P = L.first;
+    while (P != nullptr && P->info.idTeam != idTeam) {
+        prev = P;
+        P = P->next;
+    }
+    if (P == nullptr) {
+        return false;                // list kosong atau ID tidak ada: list tidak berubah
+    }
+
+    deleteAllRelasi(P);              // setelah ini P->firstRelasi == nullptr
+
+    if (prev == nullptr) {
+        L.first = P->next;           // P elemen pertama (termasuk satu-satunya)
+    } else {
+        prev->next = P->next;        // P di tengah atau terakhir
+    }
+    P->next = nullptr;
+    deallocateTeam(P);
+    return true;
 }
 
 // spec j
@@ -223,6 +249,72 @@ int countRelasiTeam(adrTeam P) {
     return n;
 }
 
+// Helper l dan m: cetak anggota satu team, nomor slot mengikuti urutan list relasi.
+static void cetakAnggotaTeam(adrTeam P) {
+    adrRelasi R = P->firstRelasi;
+    if (R == nullptr) {
+        cout << "  (belum ada karakter)" << endl;
+        return;
+    }
+    cout << left
+         << "  " << setw(6) << "Slot"
+         << setw(8)  << "ID"
+         << setw(20) << "Nama"
+         << setw(10) << "Elemen"
+         << setw(10) << "Role"
+         << "Rarity" << endl;
+    int slot = 1;
+    while (R != nullptr) {
+        adrKarakter C = R->child;    // data karakter dibaca lewat pointer child
+        cout << left
+             << "  " << setw(6) << slot
+             << setw(8)  << C->info.idKarakter
+             << setw(20) << C->info.nama
+             << setw(10) << C->info.elemen
+             << setw(10) << C->info.role
+             << C->info.rarity << "*" << endl;
+        slot++;
+        R = R->next;
+    }
+}
+
+static void cetakJudulTeam(adrTeam P) {
+    cout << "[" << P->info.idTeam << "] " << P->info.namaTeam
+         << " (" << countRelasiTeam(P) << "/" << MAX_ANGGOTA << ")" << endl;
+}
+
+// spec l
+bool showKarakterDariTeam(const ListTeam &L, const string &idTeam) {
+    adrTeam P = findTeam(L, idTeam);
+    if (P == nullptr) {
+        return false;
+    }
+    ios::fmtflags flagLama = cout.flags();
+    cetakJudulTeam(P);
+    cetakAnggotaTeam(P);
+    cout.flags(flagLama);
+    return true;
+}
+
+// spec m
+void showTeamDanKarakter(const ListTeam &L) {
+    if (L.first == nullptr) {
+        cout << "Belum ada team." << endl;
+        return;
+    }
+    ios::fmtflags flagLama = cout.flags();
+    adrTeam P = L.first;
+    while (P != nullptr) {           // loop luar: list team
+        cetakJudulTeam(P);
+        cetakAnggotaTeam(P);         // loop dalam: list relasi milik P
+        if (P->next != nullptr) {
+            cout << endl;
+        }
+        P = P->next;
+    }
+    cout.flags(flagLama);
+}
+
 // ======================================================================
 // Dealokasi total
 // ======================================================================
@@ -240,10 +332,7 @@ void destroyListTeam(ListTeam &L) {
 }
 
 // ======================================================================
-// TODO P2/P3 (belum diimplementasikan, sengaja tanpa stub):
-//   - deleteTeam              (spec d)  P2
-//   - showKarakterDariTeam    (spec l)  P2
-//   - showTeamDanKarakter     (spec m)  P2
-//   - showCountRelasiSemuaTeam(spec p)  P3
-//   - editRelasi              (spec s)  P3
+// TODO P3 (belum diimplementasikan, sengaja tanpa stub):
+//   - showCountRelasiSemuaTeam (spec p)
+//   - editRelasi               (spec s)
 // ======================================================================

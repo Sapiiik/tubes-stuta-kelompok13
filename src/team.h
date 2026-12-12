@@ -26,7 +26,7 @@ void insertLastTeam(ListTeam &L, adrTeam P);
 
 // ================= Validasi input Team =================
 
-// [Abdullah] isTargetFloorValid. Return true jika 0 <= f <= 12.
+// [Abdullah] isTargetFloorValid. Return true jika 1 <= f <= 12.
 bool isTargetFloorValid(int f);
 
 // [Abdullah] isRatingValid. Return true jika 0.0 <= r <= 10.0.
@@ -34,14 +34,14 @@ bool isRatingValid(float r);
 
 // ================= Spec Team =================
 
-// [Abdullah] spec a insertTeam. Cek ID tidak kosong, unik, floor & rating valid, lalu allocate + insertLastTeam.
+// [Abdullah] spec a insertTeam. Cek ID/nama/archetype tidak kosong, floor & rating valid, ID unik, lalu allocate + insertLastTeam.
 // Gagal: list tidak berubah, tidak ada alokasi.
 StatusInsert insertTeam(ListTeam &L, const infoTeam &X);
 
 // [Abdullah] spec g findTeam. Cari berdasarkan idTeam. Return alamat elemen, atau nullptr jika tidak ada / list kosong.
 adrTeam findTeam(const ListTeam &L, const std::string &idTeam);
 
-// [Abdullah] spec d deleteTeam. Unlink team -> deleteAllRelasi -> deallocateTeam. Karakter TIDAK dihapus.
+// [Abdullah] spec d deleteTeam. deleteAllRelasi -> unlink team -> deallocateTeam. Karakter TIDAK dihapus.
 // Return true jika terhapus, false jika idTeam tidak ada.
 bool deleteTeam(ListTeam &L, const std::string &idTeam);
 
@@ -65,7 +65,7 @@ void deleteAllRelasi(adrTeam P);
 // ================= Spec Relasi =================
 
 // [Abdullah] spec i findRelasi. Bandingkan alamat (R->child == C). Return relasi, atau nullptr jika P/C null atau tidak terhubung.
-// Dipakai lintas lane oleh spec e, f, n, o, q, r (Dika): signature dibekukan sejak P1.
+// Dipakai lintas lane oleh spec e, f, n, o, q, r (Andhika): signature dibekukan sejak P1.
 adrRelasi findRelasi(adrTeam P, adrKarakter C);
 
 // [Abdullah] spec c insertRelasi. Urutan cek: team ada -> karakter ada -> belum anggota -> countRelasiTeam < MAX_ANGGOTA;

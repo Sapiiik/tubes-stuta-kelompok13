@@ -1,10 +1,11 @@
 // karakter.cpp
-// Implementasi modul CHILD (Karakter) + query sisi child. PIC: Dika.
+// Implementasi modul CHILD (Karakter) + query sisi child. PIC: Andhika.
 // Progress 1: primitif list, validasi, spec b, f, h, k, destroyListKarakter.
+// Progress 2: spec e, o, q, r.
 // Child tidak punya back-pointer ke team (MLL Tipe A), jadi query sisi child harus menyapu list team.
 
 #include "karakter.h"
-#include "team.h"     // findTeam, findRelasi, deallocateRelasi (dipakai deleteRelasi)
+#include "team.h"     // findTeam, findRelasi, deallocateRelasi
 
 #include <iostream>
 #include <iomanip>
@@ -120,6 +121,62 @@ StatusRelasi deleteRelasi(ListTeam &LT, const ListKarakter &LK,
     return REL_OK;
 }
 
+// helper spec e: sapu SEMUA team, lepas tiap relasi yang menunjuk C. Return jumlah relasi terhapus.
+int hapusRelasiKeKarakter(ListTeam &LT, adrKarakter C) {
+    if (C == nullptr) {
+        return 0;
+    }
+    int terhapus = 0;
+    adrTeam P = LT.first;
+    while (P != nullptr) {
+        adrRelasi prev = nullptr;
+        adrRelasi R = P->firstRelasi;
+        while (R != nullptr) {
+            adrRelasi berikut = R->next;         // simpan next SEBELUM delete
+            if (R->child == C) {
+                if (prev == nullptr) {
+                    P->firstRelasi = berikut;    // relasi pertama / satu-satunya
+                } else {
+                    prev->next = berikut;        // relasi tengah / terakhir
+                }
+                R->next = nullptr;
+                R->child = nullptr;
+                deallocateRelasi(R);
+                terhapus++;                      // prev tetap: node sebelum 'berikut' tidak berubah
+            } else {
+                prev = R;
+            }
+            R = berikut;
+        }
+        P = P->next;
+    }
+    return terhapus;
+}
+
+// spec e: relasi di semua team dulu, baru node karakter. Urutan ini mencegah dangling pointer.
+bool deleteKarakter(ListKarakter &LK, ListTeam &LT, const string &idKarakter) {
+    adrKarakter prev = nullptr;
+    adrKarakter C = LK.first;
+    while (C != nullptr && C->info.idKarakter != idKarakter) {
+        prev = C;
+        C = C->next;
+    }
+    if (C == nullptr) {
+        return false;                // list kosong atau ID tidak ada: tidak ada perubahan
+    }
+
+    hapusRelasiKeKarakter(LT, C);    // setelah ini tidak ada R->child yang menunjuk C
+
+    if (prev == nullptr) {
+        LK.first = C->next;          // C elemen pertama (termasuk satu-satunya)
+    } else {
+        prev->next = C->next;        // C di tengah atau terakhir
+    }
+    C->next = nullptr;
+    deallocateKarakter(C);
+    return true;
+}
+
 // spec k: tabel semua karakter sesuai urutan input.
 void showAllKarakter(const ListKarakter &L) {
     if (L.first == nullptr) {
@@ -150,6 +207,81 @@ void showAllKarakter(const ListKarakter &L) {
     }
 }
 
+// ================= Query sisi child (menyapu semua team) =================
+
+// spec q
+int countRelasiKarakter(const ListTeam &LT, adrKarakter C) {
+    if (C == nullptr) {
+        return 0;
+    }
+    int n = 0;
+    adrTeam P = LT.first;
+    while (P != nullptr) {
+        if (findRelasi(P, C) != nullptr) {   // satu team paling banyak punya 1 relasi ke C
+            n++;
+        }
+        P = P->next;
+    }
+    return n;
+}
+
+// spec o
+bool showTeamDariKarakter(const ListKarakter &LK, const ListTeam &LT, const string &idKarakter) {
+    adrKarakter C = findKarakter(LK, idKarakter);
+    if (C == nullptr) {
+        return false;
+    }
+    cout << "[" << C->info.idKarakter << "] " << C->info.nama << " dipakai di:" << endl;
+    int n = 0;
+    adrTeam P = LT.first;
+    while (P != nullptr) {
+        if (findRelasi(P, C) != nullptr) {
+            n++;
+            cout << "  " << n << ". " << P->info.idTeam << " - " << P->info.namaTeam
+                 << " (" << P->info.archetype << ")" << endl;
+        }
+        P = P->next;
+    }
+    if (n == 0) {
+        cout << "  (belum dipakai team mana pun)" << endl;
+    }
+    return true;
+}
+
+// spec r
+int countKarakterTanpaRelasi(const ListKarakter &LK, const ListTeam &LT) {
+    int n = 0;
+    adrKarakter C = LK.first;
+    while (C != nullptr) {
+        if (countRelasiKarakter(LT, C) == 0) {
+            n++;
+        }
+        C = C->next;
+    }
+    return n;
+}
+
+// spec r (tampilan)
+void showKarakterTanpaRelasi(const ListKarakter &LK, const ListTeam &LT) {
+    if (LK.first == nullptr) {
+        cout << "Belum ada karakter." << endl;
+        return;
+    }
+    int n = 0;
+    adrKarakter C = LK.first;
+    while (C != nullptr) {
+        if (countRelasiKarakter(LT, C) == 0) {
+            n++;
+            cout << "  " << n << ". " << C->info.idKarakter << " - " << C->info.nama
+                 << " (" << C->info.elemen << ", " << C->info.role << ")" << endl;
+        }
+        C = C->next;
+    }
+    if (n == 0) {
+        cout << "  Semua karakter sudah dipakai." << endl;
+    }
+}
+
 // ================= Dealokasi total =================
 
 // Pre: destroyListTeam sudah dipanggil, jadi tidak ada relasi yang masih menunjuk karakter.
@@ -163,7 +295,4 @@ void destroyListKarakter(ListKarakter &L) {
     L.first = nullptr;
 }
 
-// TODO P2: hapusRelasiKeKarakter (helper spec e) - sapu semua team, hapus relasi dengan child == C.
-// TODO P2: deleteKarakter (spec e) - hapusRelasiKeKarakter -> unlink -> deallocateKarakter.
-// TODO P3: showKarakterDanTeam (spec n). TODO P2: showTeamDariKarakter (spec o).
-// TODO P2: countRelasiKarakter (spec q), countKarakterTanpaRelasi + showKarakterTanpaRelasi (spec r).
+// TODO P3: showKarakterDanTeam (spec n).

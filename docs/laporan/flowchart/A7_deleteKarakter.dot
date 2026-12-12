@@ -1,0 +1,20 @@
+digraph G { graph [rankdir=TB, nodesep=0.55, ranksep=0.42, margin=0.1, bgcolor=white]; node [fontname="Calibri", fontsize=13, color=black, shape=box, margin="0.14,0.09"]; edge [fontname="Calibri", fontsize=12, arrowsize=0.8];
+mulai [style=rounded, label="Mulai\ndeleteKarakter(LK, LT, idKarakter)"];
+cari [label="Cari node C beserta prev di ListKarakter\n(berdasarkan idKarakter)"];
+ada [shape=diamond, label="C == nullptr?"];
+gagal [style=rounded, label="return false\n(karakter tidak ditemukan)"];
+p0 [label="P = LT.first\n(mulai hapusRelasiKeKarakter)"];
+lp [shape=diamond, label="P != nullptr?"];
+sapu [label="Telusuri list relasi milik P:\nsetiap R dengan R->child == C\ndilepas lalu deallocateRelasi(R)"];
+np [label="P = P->next"];
+pos [shape=diamond, label="prev == nullptr?\n(C karakter pertama)"];
+first [label="LK.first = C->next\n(kasus pertama / satu-satunya)"];
+mid [label="prev->next = C->next\n(kasus tengah / terakhir)"];
+del [label="C->next = nullptr\ndeallocateKarakter(C)\n(tidak ada lagi relasi yang menunjuk C)"];
+ok [style=rounded, label="return true\nSelesai"];
+mulai->cari->ada; ada->p0 [label="  Tidak"]; p0->lp; lp->pos [label="  Tidak\n  (semua team sudah disapu)", minlen=2];
+{rank=same; ada; gagal} {rank=same; lp; sapu}
+ada->gagal [label="Ya", minlen=2]; lp:e->sapu:w [label="Ya", minlen=2];
+sapu->np; np:w->lp:se [constraint=false];
+pos->first [label="   Ya"]; pos->mid [label="  Tidak"]; first->del; mid->del; del->ok;
+}

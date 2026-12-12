@@ -1,5 +1,6 @@
 // tests/test_main.cpp
-// Test otomatis Progress 1 (spec a, b, c, f, g, h, i, j, k) tanpa framework, pakai assert.
+// Test otomatis Progress 1 (a, b, c, f, g, h, i, j, k) dan Progress 2 (d, e, l, m, o, q, r)
+// tanpa framework, pakai assert.
 //
 // Compile & jalankan dari root project:
 //   g++ -std=c++11 -Wall -Wextra -I src tests/test_main.cpp src/team.cpp src/karakter.cpp -o test_main.exe
@@ -314,6 +315,234 @@ void testShow(const ListTeam &LT, const ListKarakter &LK) {   // spec j, k (data
     cout << "[LULUS] k show all karakter\n";
 }
 
+// ================= Progress 2 =================
+
+// Urutan ID team, mis. "T01,T02" (memeriksa sambungan next setelah hapus).
+string urutanTeam(const ListTeam &L) {
+    string s;
+    for (adrTeam P = L.first; P != nullptr; P = P->next) {
+        if (!s.empty()) s += ",";
+        s += P->info.idTeam;
+    }
+    return s;
+}
+
+int totalRelasi(const ListTeam &L) {
+    int n = 0;
+    for (adrTeam P = L.first; P != nullptr; P = P->next) n += countRelasiTeam(P);
+    return n;
+}
+
+// Setiap R->child harus menunjuk node yang masih ada di ListKarakter. Perbandingan alamat
+// saja (tanpa dereference), jadi dangling pointer terdeteksi tanpa membaca memori bebas.
+bool semuaChildValid(const ListTeam &LT, const ListKarakter &LK) {
+    for (adrTeam P = LT.first; P != nullptr; P = P->next) {
+        for (adrRelasi R = P->firstRelasi; R != nullptr; R = R->next) {
+            bool ada = false;
+            for (adrKarakter C = LK.first; C != nullptr; C = C->next) {
+                if (C == R->child) ada = true;
+            }
+            if (!ada) return false;
+        }
+    }
+    return true;
+}
+
+int hitungBaris(const string &s) {
+    int n = 0;
+    for (size_t i = 0; i < s.size(); i++) if (s[i] == '\n') n++;
+    return n;
+}
+
+void testP2ListKosong() {
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    CEK(!deleteTeam(LT, "T01"));
+    CEK(!deleteKarakter(LK, LT, "C01"));
+    CEK(hapusRelasiKeKarakter(LT, nullptr) == 0);
+    CEK(countRelasiKarakter(LT, nullptr) == 0);
+    CEK(countKarakterTanpaRelasi(LK, LT) == 0);
+    {
+        TangkapCout t;
+        CEK(!showKarakterDariTeam(LT, "T01"));
+        CEK(!showTeamDariKarakter(LK, LT, "C01"));
+        CEK(t.isi().empty());                                  // gagal: tidak mencetak apa pun
+    }
+    { TangkapCout t; showTeamDanKarakter(LT); CEK(t.isi() == "Belum ada team.\n"); }
+    { TangkapCout t; showKarakterTanpaRelasi(LK, LT); CEK(t.isi() == "Belum ada karakter.\n"); }
+
+    // Karakter ada tetapi belum ada team sama sekali
+    CEK(insertKarakter(LK, kar("C01", "Xiangling", "Pyro", "Sub DPS", 4)) == INS_OK);
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C01")) == 0);
+    CEK(countKarakterTanpaRelasi(LK, LT) == 1);
+    CEK(deleteKarakter(LK, LT, "C01"));                        // satu-satunya elemen
+    CEK(LK.first == nullptr);
+    destroyListTeam(LT); destroyListKarakter(LK);
+    cout << "[LULUS] P2 pada list kosong\n";
+}
+
+void testDeleteTeam() {   // spec d
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    muatDummy(LT, LK);
+    CEK(totalRelasi(LT) == 19);
+
+    CEK(!deleteTeam(LT, "T99"));
+    CEK(!deleteTeam(LT, "t01"));                               // case-sensitive
+    CEK(urutanTeam(LT) == "T01,T02,T03,T04,T05");
+
+    CEK(deleteTeam(LT, "T01"));                                // FIRST
+    CEK(urutanTeam(LT) == "T02,T03,T04,T05");
+    CEK(totalRelasi(LT) == 15);
+    CEK(deleteTeam(LT, "T03"));                                // TENGAH
+    CEK(urutanTeam(LT) == "T02,T04,T05");
+    CEK(deleteTeam(LT, "T05"));                                // LAST
+    CEK(urutanTeam(LT) == "T02,T04");
+    CEK(findTeam(LT, "T04")->next == nullptr);
+    CEK(!deleteTeam(LT, "T01"));                               // sudah tidak ada
+    CEK(urutanAnggota(findTeam(LT, "T02")) == "C05,C06,C03,C07"); // team lain tidak berubah
+    CEK(urutanAnggota(findTeam(LT, "T04")) == "C12,C03,C07,C13");
+
+    CEK(hitungKarakter(LK) == 18);                             // karakter tetap utuh
+    CEK(findKarakter(LK, "C01")->info.nama == "Xiangling");
+    CEK(semuaChildValid(LT, LK));
+
+    CEK(insertTeam(LT, team("T06", "Kosong", "Lain", 5, 5.0f)) == INS_OK);
+    CEK(deleteTeam(LT, "T06"));                                // team tanpa relasi
+    CEK(insertTeam(LT, team("T01", "Baru", "Lain", 5, 5.0f)) == INS_OK); // ID bekas bisa dipakai lagi
+    CEK(countRelasiTeam(findTeam(LT, "T01")) == 0);
+
+    CEK(deleteTeam(LT, "T02") && deleteTeam(LT, "T04"));
+    CEK(deleteTeam(LT, "T01"));                                // SATU-SATUNYA
+    CEK(LT.first == nullptr);
+    CEK(countKarakterTanpaRelasi(LK, LT) == 18);
+
+    destroyListTeam(LT); destroyListKarakter(LK);
+    cout << "[LULUS] d delete team (first/tengah/last/satu-satunya/kosong)\n";
+}
+
+void testDeleteKarakter() {   // spec e
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    muatDummy(LT, LK);
+
+    CEK(!deleteKarakter(LK, LT, "C99"));
+    CEK(hitungKarakter(LK) == 18 && totalRelasi(LT) == 19);
+
+    // C03 Xingqiu: dipakai T01 (slot 3), T02 (slot 3), T04 (slot 2)
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C03")) == 3);
+    CEK(deleteKarakter(LK, LT, "C03"));                        // TENGAH di ListKarakter
+    CEK(findKarakter(LK, "C03") == nullptr);
+    CEK(hitungKarakter(LK) == 17);
+    CEK(totalRelasi(LT) == 16);
+    CEK(urutanAnggota(findTeam(LT, "T01")) == "C01,C02,C04");
+    CEK(urutanAnggota(findTeam(LT, "T02")) == "C05,C06,C07");
+    CEK(urutanAnggota(findTeam(LT, "T04")) == "C12,C07,C13");
+    CEK(urutanAnggota(findTeam(LT, "T03")) == "C08,C09,C10,C11"); // tidak memakai C03: tidak berubah
+    CEK(urutanAnggota(findTeam(LT, "T05")) == "C14,C13,C15");
+    CEK(semuaChildValid(LT, LK));
+    {
+        TangkapCout t; showTeamDanKarakter(LT);                // akses semua child: tidak crash
+        CEK(t.isi().find("Xingqiu") == string::npos);
+        CEK(t.isi().find("[T01] National (3/4)") != string::npos);
+    }
+
+    CEK(deleteKarakter(LK, LT, "C01"));                        // FIRST di ListKarakter dan di list relasi T01
+    CEK(LK.first->info.idKarakter == "C02");
+    CEK(urutanAnggota(findTeam(LT, "T01")) == "C02,C04");
+    CEK(deleteKarakter(LK, LT, "C18"));                        // LAST, tanpa relasi
+    CEK(totalRelasi(LT) == 15);
+    adrKarakter ekor = LK.first;
+    while (ekor->next != nullptr) ekor = ekor->next;
+    CEK(ekor->info.idKarakter == "C17");
+    CEK(deleteKarakter(LK, LT, "C15"));                        // relasi TERAKHIR di T05
+    CEK(urutanAnggota(findTeam(LT, "T05")) == "C14,C13");
+    CEK(deleteKarakter(LK, LT, "C13"));                        // dipakai T04 dan T05
+    CEK(urutanAnggota(findTeam(LT, "T04")) == "C12,C07");
+    CEK(deleteKarakter(LK, LT, "C14"));                        // relasi SATU-SATUNYA di T05
+    CEK(findTeam(LT, "T05") != nullptr && findTeam(LT, "T05")->firstRelasi == nullptr);
+    CEK(semuaChildValid(LT, LK));
+
+    // Slot yang kosong bisa diisi lagi, dan ID bekas bisa didaftarkan ulang
+    CEK(insertKarakter(LK, kar("C03", "Xingqiu", "Hydro", "Sub DPS", 4)) == INS_OK);
+    CEK(insertRelasi(LT, LK, "T01", "C03") == REL_OK);
+    CEK(urutanAnggota(findTeam(LT, "T01")) == "C02,C04,C03");
+
+    while (LK.first != nullptr) CEK(deleteKarakter(LK, LT, LK.first->info.idKarakter));
+    CEK(totalRelasi(LT) == 0 && hitungTeam(LT) == 5);          // team tetap ada walau kosong
+
+    destroyListTeam(LT); destroyListKarakter(LK);
+    cout << "[LULUS] e delete karakter (C03 di 3 team, first/tengah/last/satu-satunya)\n";
+}
+
+void testQueryP2() {   // spec l, m, o, q, r
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    muatDummy(LT, LK);
+    CEK(insertTeam(LT, team("T06", "Cadangan", "Lain", 5, 5.0f)) == INS_OK);   // team kosong
+
+    {
+        TangkapCout t; CEK(showKarakterDariTeam(LT, "T02"));
+        string s = t.isi();
+        CEK(s.find("[T02] Hyperbloom (4/4)") == 0);
+        size_t a = s.find("Nahida"), b = s.find("Raiden Shogun"), c = s.find("Xingqiu"), d = s.find("Yelan");
+        CEK(a < b && b < c && c < d && d != string::npos);     // urutan slot 1..4
+        CEK(hitungBaris(s) == 6);                              // judul + header + 4 anggota
+        CEK(s.find("Bennett") == string::npos);                // anggota team lain tidak ikut
+    }
+    { TangkapCout t; CEK(showKarakterDariTeam(LT, "T06")); CEK(t.isi().find("(belum ada karakter)") != string::npos); }
+    { TangkapCout t; CEK(!showKarakterDariTeam(LT, "T99")); CEK(t.isi().empty()); }
+    cout << "[LULUS] l show karakter dari team\n";
+
+    {
+        TangkapCout t; showTeamDanKarakter(LT);
+        string s = t.isi();
+        CEK(s.find("[T01]") < s.find("[T05]") && s.find("[T05]") < s.find("[T06]"));
+        CEK(s.find("[T05] Mono Geo (3/4)") != string::npos);
+        size_t kosong = s.find("[T06] Cadangan (0/4)");
+        CEK(kosong != string::npos && s.find("(belum ada karakter)", kosong) != string::npos);
+    }
+    cout << "[LULUS] m show team dan karakter\n";
+
+    {
+        TangkapCout t; CEK(showTeamDariKarakter(LK, LT, "C03"));
+        string s = t.isi();
+        CEK(s.find("T01") != string::npos && s.find("T02") != string::npos && s.find("T04") != string::npos);
+        CEK(s.find("T03") == string::npos && s.find("T05") == string::npos);
+    }
+    { TangkapCout t; CEK(showTeamDariKarakter(LK, LT, "C16")); CEK(t.isi().find("(belum dipakai team mana pun)") != string::npos); }
+    { TangkapCout t; CEK(!showTeamDariKarakter(LK, LT, "C99")); CEK(t.isi().empty()); }
+    cout << "[LULUS] o show team dari karakter\n";
+
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C03")) == 3);
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C13")) == 2);
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C01")) == 1);
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C17")) == 0);
+    cout << "[LULUS] q count relasi karakter\n";
+
+    CEK(countKarakterTanpaRelasi(LK, LT) == 3);
+    {
+        TangkapCout t; showKarakterTanpaRelasi(LK, LT);
+        string s = t.isi();
+        CEK(s.find("Fischl") != string::npos && s.find("Furina") != string::npos && s.find("Gorou") != string::npos);
+        CEK(hitungBaris(s) == 3);
+    }
+    CEK(deleteRelasi(LT, LK, "T01", "C01") == REL_OK);         // Xiangling hanya di T01
+    CEK(countKarakterTanpaRelasi(LK, LT) == 4);
+    CEK(deleteRelasi(LT, LK, "T01", "C03") == REL_OK);         // Xingqiu masih di T02 dan T04
+    CEK(countKarakterTanpaRelasi(LK, LT) == 4);
+    CEK(insertRelasi(LT, LK, "T05", "C18") == REL_OK);         // Gorou masuk T05
+    CEK(countKarakterTanpaRelasi(LK, LT) == 3);
+    CEK(insertRelasi(LT, LK, "T06", "C01") == REL_OK);
+    CEK(insertRelasi(LT, LK, "T06", "C16") == REL_OK);
+    CEK(insertRelasi(LT, LK, "T06", "C17") == REL_OK);
+    CEK(countKarakterTanpaRelasi(LK, LT) == 0);
+    { TangkapCout t; showKarakterTanpaRelasi(LK, LT); CEK(t.isi().find("Semua karakter sudah dipakai.") != string::npos); }
+    cout << "[LULUS] r count karakter tanpa relasi\n";
+
+    destroyListTeam(LT); destroyListKarakter(LK);
+}
+
 int main() {
     cout << "=== Test Progress 1 (a b c f g h i j k) ===\n";
     testListKosong();
@@ -333,6 +562,12 @@ int main() {
     destroyListTeam(LT);
     destroyListKarakter(LK);
     CEK(LT.first == nullptr && LK.first == nullptr);
+
+    cout << "\n=== Test Progress 2 (d e l m o q r) ===\n";
+    testP2ListKosong();
+    testDeleteTeam();
+    testDeleteKarakter();
+    testQueryP2();
 
     cout << "\nSEMUA TEST LULUS (" << g_lulus << " assert).\n";
     return 0;

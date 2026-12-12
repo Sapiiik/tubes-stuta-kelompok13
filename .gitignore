@@ -39,3 +39,13 @@ research_notes/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+
+# Arsip asli gambar karakter
+genshin_characters_png_v3.zip
+
+# Gambar karakter (8,3 MB), hanya dipakai di Figma
+assets/characters/
+
+# PDF acuan laporan: memuat nomor HP asprak, jangan di-commit
+Kelompok_13_Tugas_Besar_Struktur_Data_Tipe_A.pdf
