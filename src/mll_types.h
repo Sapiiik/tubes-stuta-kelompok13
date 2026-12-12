@@ -1,77 +1,70 @@
 // mll_types.h
-// Tipe data MLL Tipe A: Team (parent) -> Relasi -> Karakter (child).
-// Kelompok 13 - Sistem Pengelolaan Komposisi Tim dan Karakter Genshin Impact.
-// File ini HANYA berisi konstanta, enum status, typedef, dan struct (tanpa fungsi), supaya
-// team.h dan karakter.h sama-sama cukup meng-include file ini (tidak ada include melingkar).
-// Catatan: di header sengaja TIDAK ada `using namespace std;` (pakai std::string eksplisit).
-// `using namespace std;` hanya ditulis di file .cpp.
+// Struct dan tipe data untuk MLL Tipe A: Team (parent), Relasi, Karakter (child)
+// Kelompok 13
 
 #ifndef MLL_TYPES_H
 #define MLL_TYPES_H
 
-#include <string>   // hanya std::string; tanpa STL container
+#include <string>
 
-// ---------- Konstanta domain ----------
-const int MAX_ANGGOTA = 4;   // batas karakter per team (aturan party Genshin)
+const int MAX_ANGGOTA = 4;   // maksimal karakter dalam satu team
 
-// ---------- Status operasi relasi (spec c, f, i, s) ----------
-// Dipakai menu untuk mencetak pesan error yang spesifik.
+// Hasil operasi relasi, dipakai menu untuk menampilkan pesan
 enum StatusRelasi {
-    REL_OK = 0,                      // operasi berhasil
-    REL_TEAM_TIDAK_ADA,              // idTeam tidak ditemukan
-    REL_KARAKTER_TIDAK_ADA,          // idKarakter (atau karakter lama pada spec s) tidak ditemukan
-    REL_DUPLIKAT,                    // karakter sudah menjadi anggota team itu
-    REL_TEAM_PENUH,                  // team sudah berisi MAX_ANGGOTA karakter
-    REL_BUKAN_ANGGOTA,               // karakter ada, tetapi bukan anggota team itu (spec f, i, s)
-    REL_KARAKTER_SAMA,               // spec s: karakter lama == karakter baru
-    REL_KARAKTER_BARU_TIDAK_ADA      // spec s: idKarakter baru tidak ditemukan
+    REL_OK = 0,
+    REL_TEAM_TIDAK_ADA,
+    REL_KARAKTER_TIDAK_ADA,
+    REL_DUPLIKAT,                    // karakter sudah ada di team itu
+    REL_TEAM_PENUH,                  // anggota sudah 4
+    REL_BUKAN_ANGGOTA,               // karakter tidak ada di team itu
+    REL_KARAKTER_SAMA,               // edit relasi: karakter lama dan baru sama
+    REL_KARAKTER_BARU_TIDAK_ADA      // edit relasi: karakter baru tidak ditemukan
 };
 
-// ---------- Status insert elemen (spec a, b) ----------
+// Hasil insert team dan karakter
 enum StatusInsert {
-    INS_OK = 0,                      // elemen berhasil ditambahkan
-    INS_ID_DUPLIKAT,                 // ID sudah ada di list
-    INS_DATA_TIDAK_VALID             // ID kosong atau atribut di luar domain
+    INS_OK = 0,
+    INS_ID_DUPLIKAT,
+    INS_DATA_TIDAK_VALID
 };
 
-// ---------- Typedef pointer ----------
 typedef struct elmTeam     *adrTeam;
 typedef struct elmRelasi   *adrRelasi;
 typedef struct elmKarakter *adrKarakter;
 
-// ---------- CHILD: Karakter (lane Andhika) ----------
+// Child: Karakter
 struct infoKarakter {
-    std::string idKarakter;   // kunci unik, contoh "C01"
-    std::string nama;         // "Bennett"
-    std::string elemen;       // Pyro/Hydro/Electro/Cryo/Anemo/Geo/Dendro
-    std::string role;         // Main DPS / Sub DPS / Support / Healer
-    int         rarity;       // 4 atau 5 (bintang)
+    std::string idKarakter;   // contoh: C01
+    std::string nama;
+    std::string elemen;       // Pyro, Hydro, Electro, Cryo, Anemo, Geo, Dendro
+    std::string role;         // Main DPS, Sub DPS, Support, Healer
+    int         rarity;       // 4 atau 5
 };
 struct elmKarakter {
     infoKarakter info;
-    adrKarakter  next;        // TANPA back-pointer ke team (definisi Tipe A)
+    adrKarakter  next;
 };
 struct ListKarakter {
     adrKarakter first;
 };
 
-// ---------- RELASI: list di dalam tiap elemen Team ----------
+// Relasi: list yang ada di dalam setiap team
 struct elmRelasi {
-    adrKarakter child;        // referensi ke elemen di ListKarakter (tidak memiliki node itu)
+    adrKarakter child;        // menunjuk ke elemen di list karakter
     adrRelasi   next;
 };
 
-// ---------- PARENT: Team Comp (lane Abdullah) ----------
+// Parent: Team
 struct infoTeam {
-    std::string idTeam;       // kunci unik, contoh "T01"
-    std::string namaTeam;     // "National"
-    std::string archetype;    // National / Hyperbloom / Freeze / Vaporize / Mono Geo ...
-    int         targetFloor;  // 1..12 (lantai Spiral Abyss)
-    float       rating;       // 0.0 .. 10.0
+    std::string idTeam;       // contoh: T01
+    std::string namaTeam;
+    std::string archetype;    // National, Hyperbloom, Freeze, dll
+    int         targetFloor;  // lantai Spiral Abyss, 1 sampai 12
+    float       rating;       // 0.0 sampai 10.0
 };
 struct elmTeam {
     infoTeam  info;
-    adrRelasi firstRelasi;    // kepala list relasi milik team ini (berperan seperti L.first)
+    adrRelasi firstRelasi;    // awal list relasi milik team ini
     adrTeam   next;
 };
 struct ListTeam {

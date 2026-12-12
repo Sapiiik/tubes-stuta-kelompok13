@@ -1,20 +1,16 @@
 // team.cpp
-// Implementasi modul PARENT (Team) + RELASI. PIC: Abdullah.
-// Progress 1: primitif Team & Relasi, spec a, c, g, i, j, helper p (countRelasiTeam), destroyListTeam.
-// Progress 2: spec d, l, m.
-// Tanpa STL container; hanya std::string dan iostream/iomanip.
+// Implementasi fungsi Team dan Relasi
+// Dikerjakan oleh: Abdullah Syafiq
 
 #include "team.h"
-#include "karakter.h"   // findKarakter (spec c)
+#include "karakter.h"
 
 #include <iostream>
 #include <iomanip>
 
 using namespace std;
 
-// ======================================================================
-// Primitif list Team
-// ======================================================================
+// Operasi dasar list team
 
 void createListTeam(ListTeam &L) {
     L.first = nullptr;
@@ -29,17 +25,16 @@ adrTeam allocateTeam(const infoTeam &X) {
 }
 
 void deallocateTeam(adrTeam &P) {
-    // Pre: P sudah di-unlink dan list relasinya sudah kosong (deleteAllRelasi dipanggil lebih dulu).
     delete P;
     P = nullptr;
 }
 
 void insertLastTeam(ListTeam &L, adrTeam P) {
     if (L.first == nullptr) {
-        L.first = P;                 // list kosong: P jadi elemen pertama
+        L.first = P;
     } else {
         adrTeam Q = L.first;
-        while (Q->next != nullptr) { // jalan sampai elemen terakhir
+        while (Q->next != nullptr) {
             Q = Q->next;
         }
         Q->next = P;
@@ -47,25 +42,17 @@ void insertLastTeam(ListTeam &L, adrTeam P) {
     P->next = nullptr;
 }
 
-// ======================================================================
-// Validasi input Team
-// ======================================================================
+// Validasi input
 
 bool isTargetFloorValid(int f) {
-    return f >= 1 && f <= 12;   // lantai Spiral Abyss 1..12
+    return f >= 1 && f <= 12;
 }
 
 bool isRatingValid(float r) {
-    // NaN gagal di kedua perbandingan, jadi otomatis ditolak.
     return r >= 0.0f && r <= 10.0f;
 }
 
-// ======================================================================
-// Spec Team
-// ======================================================================
-
-// spec a
-// Urutan cek sama dengan insertKarakter (spec b): validasi data dulu, baru cek ID duplikat.
+// a. insert team
 StatusInsert insertTeam(ListTeam &L, const infoTeam &X) {
     if (X.idTeam.empty() || X.namaTeam.empty() || X.archetype.empty() ||
         !isTargetFloorValid(X.targetFloor) || !isRatingValid(X.rating)) {
@@ -74,24 +61,22 @@ StatusInsert insertTeam(ListTeam &L, const infoTeam &X) {
     if (findTeam(L, X.idTeam) != nullptr) {
         return INS_ID_DUPLIKAT;
     }
-    // Semua validasi lolos: baru alokasi (tidak ada node bocor saat input ditolak).
     adrTeam P = allocateTeam(X);
     insertLastTeam(L, P);
     return INS_OK;
 }
 
-// spec g
+// g. find team
 adrTeam findTeam(const ListTeam &L, const string &idTeam) {
     adrTeam P = L.first;
     while (P != nullptr && P->info.idTeam != idTeam) {
         P = P->next;
     }
-    return P;   // nullptr jika list kosong atau tidak ketemu
+    return P;
 }
 
-// spec d: relasi dibebaskan dulu, baru node team dilepas dan dihapus. Karakter TIDAK disentuh.
+// d. delete team, relasinya dihapus dulu baru team-nya
 bool deleteTeam(ListTeam &L, const string &idTeam) {
-    // Find-with-predecessor: cari P beserta elemen sebelumnya (prev).
     adrTeam prev = nullptr;
     adrTeam P = L.first;
     while (P != nullptr && P->info.idTeam != idTeam) {
@@ -99,29 +84,29 @@ bool deleteTeam(ListTeam &L, const string &idTeam) {
         P = P->next;
     }
     if (P == nullptr) {
-        return false;                // list kosong atau ID tidak ada: list tidak berubah
+        return false;
     }
 
-    deleteAllRelasi(P);              // setelah ini P->firstRelasi == nullptr
+    deleteAllRelasi(P);
 
     if (prev == nullptr) {
-        L.first = P->next;           // P elemen pertama (termasuk satu-satunya)
+        L.first = P->next;           // hapus elemen pertama
     } else {
-        prev->next = P->next;        // P di tengah atau terakhir
+        prev->next = P->next;        // hapus elemen tengah / terakhir
     }
     P->next = nullptr;
     deallocateTeam(P);
     return true;
 }
 
-// spec j
+// j. show all team
 void showAllTeam(const ListTeam &L) {
     if (L.first == nullptr) {
         cout << "Belum ada team." << endl;
         return;
     }
 
-    // Simpan format cout supaya setprecision/fixed tidak "bocor" ke output lain.
+    // simpan format cout, dikembalikan lagi di akhir fungsi
     ios::fmtflags flagLama = cout.flags();
     streamsize presisiLama = cout.precision();
 
@@ -154,19 +139,16 @@ void showAllTeam(const ListTeam &L) {
     cout.precision(presisiLama);
 }
 
-// ======================================================================
-// Primitif list Relasi
-// ======================================================================
+// Operasi dasar list relasi
 
 adrRelasi allocateRelasi(adrKarakter C) {
     adrRelasi R = new elmRelasi;
-    R->child = C;       // hanya menyimpan alamat karakter; node karakter tetap milik ListKarakter
+    R->child = C;
     R->next = nullptr;
     return R;
 }
 
 void deallocateRelasi(adrRelasi &R) {
-    // Hanya node relasi yang dibebaskan; karakter yang ditunjuk R->child TIDAK disentuh.
     delete R;
     R = nullptr;
 }
@@ -190,30 +172,26 @@ void deleteAllRelasi(adrTeam P) {
     }
     adrRelasi R = P->firstRelasi;
     while (R != nullptr) {
-        adrRelasi berikut = R->next;   // simpan next SEBELUM delete
+        adrRelasi berikut = R->next;   // simpan dulu sebelum R dihapus
         deallocateRelasi(R);
         R = berikut;
     }
     P->firstRelasi = nullptr;
 }
 
-// ======================================================================
-// Spec Relasi
-// ======================================================================
-
-// spec i
+// i. find relasi
 adrRelasi findRelasi(adrTeam P, adrKarakter C) {
     if (P == nullptr || C == nullptr) {
         return nullptr;
     }
     adrRelasi R = P->firstRelasi;
-    while (R != nullptr && R->child != C) {   // bandingkan ALAMAT, bukan ID
+    while (R != nullptr && R->child != C) {   // yang dibandingkan alamatnya
         R = R->next;
     }
     return R;
 }
 
-// spec c
+// c. insert relasi
 StatusRelasi insertRelasi(ListTeam &LT, const ListKarakter &LK, const string &idTeam, const string &idKarakter) {
     adrTeam P = findTeam(LT, idTeam);
     if (P == nullptr) {
@@ -229,13 +207,12 @@ StatusRelasi insertRelasi(ListTeam &LT, const ListKarakter &LK, const string &id
     if (countRelasiTeam(P) >= MAX_ANGGOTA) {
         return REL_TEAM_PENUH;
     }
-    // new SETELAH semua validasi lolos.
     adrRelasi R = allocateRelasi(C);
     insertLastRelasi(P, R);
     return REL_OK;
 }
 
-// helper spec p (dipakai c dan j)
+// p. hitung anggota satu team
 int countRelasiTeam(adrTeam P) {
     if (P == nullptr) {
         return 0;
@@ -249,7 +226,7 @@ int countRelasiTeam(adrTeam P) {
     return n;
 }
 
-// Helper l dan m: cetak anggota satu team, nomor slot mengikuti urutan list relasi.
+// dipakai di showKarakterDariTeam dan showTeamDanKarakter
 static void cetakAnggotaTeam(adrTeam P) {
     adrRelasi R = P->firstRelasi;
     if (R == nullptr) {
@@ -265,7 +242,7 @@ static void cetakAnggotaTeam(adrTeam P) {
          << "Rarity" << endl;
     int slot = 1;
     while (R != nullptr) {
-        adrKarakter C = R->child;    // data karakter dibaca lewat pointer child
+        adrKarakter C = R->child;
         cout << left
              << "  " << setw(6) << slot
              << setw(8)  << C->info.idKarakter
@@ -283,7 +260,7 @@ static void cetakJudulTeam(adrTeam P) {
          << " (" << countRelasiTeam(P) << "/" << MAX_ANGGOTA << ")" << endl;
 }
 
-// spec l
+// l. show karakter dari team tertentu
 bool showKarakterDariTeam(const ListTeam &L, const string &idTeam) {
     adrTeam P = findTeam(L, idTeam);
     if (P == nullptr) {
@@ -296,7 +273,7 @@ bool showKarakterDariTeam(const ListTeam &L, const string &idTeam) {
     return true;
 }
 
-// spec m
+// m. show semua team beserta karakternya
 void showTeamDanKarakter(const ListTeam &L) {
     if (L.first == nullptr) {
         cout << "Belum ada team." << endl;
@@ -304,9 +281,9 @@ void showTeamDanKarakter(const ListTeam &L) {
     }
     ios::fmtflags flagLama = cout.flags();
     adrTeam P = L.first;
-    while (P != nullptr) {           // loop luar: list team
+    while (P != nullptr) {
         cetakJudulTeam(P);
-        cetakAnggotaTeam(P);         // loop dalam: list relasi milik P
+        cetakAnggotaTeam(P);
         if (P->next != nullptr) {
             cout << endl;
         }
@@ -315,15 +292,12 @@ void showTeamDanKarakter(const ListTeam &L) {
     cout.flags(flagLama);
 }
 
-// ======================================================================
-// Dealokasi total
-// ======================================================================
-
+// Hapus semua team beserta relasinya
 void destroyListTeam(ListTeam &L) {
     adrTeam P = L.first;
     while (P != nullptr) {
-        adrTeam berikut = P->next;   // simpan next SEBELUM delete
-        deleteAllRelasi(P);          // relasi dulu, baru team
+        adrTeam berikut = P->next;
+        deleteAllRelasi(P);
         P->next = nullptr;
         deallocateTeam(P);
         P = berikut;
@@ -331,8 +305,4 @@ void destroyListTeam(ListTeam &L) {
     L.first = nullptr;
 }
 
-// ======================================================================
-// TODO P3 (belum diimplementasikan, sengaja tanpa stub):
-//   - showCountRelasiSemuaTeam (spec p)
-//   - editRelasi               (spec s)
-// ======================================================================
+// TODO Progress 3: showCountRelasiSemuaTeam (p), editRelasi (s)

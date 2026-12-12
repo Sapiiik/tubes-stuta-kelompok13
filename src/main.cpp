@@ -1,7 +1,6 @@
 // main.cpp
-// Menu console Sistem Pengelolaan Komposisi Tim dan Karakter Genshin Impact (MLL Tipe A).
-// Kelompok 13. Dikerjakan bersama (Abdullah & Andhika).
-// Status: Progress 2 -> semua spec aktif kecuali n, p, s (Progress 3, ditandai "belum tersedia").
+// Sistem Pengelolaan Komposisi Tim dan Karakter Genshin Impact
+// Kelompok 13: Abdullah Syafiq, Andhika Setyo Pratikno
 
 #include <iostream>
 #include <string>
@@ -13,15 +12,12 @@
 
 using namespace std;
 
-// ===================== Input aman =====================
-// Semua input dibaca per BARIS (getline), lalu di-parse. Tidak ada sisa '\n' di buffer,
-// dan input campuran seperti "4.5", "12abc", "9,5" ditolak utuh (bukan dipotong diam-diam).
+// Fungsi bantu untuk input
 
-// true setelah stdin habis (EOF: Ctrl+Z di Windows / input redirect habis).
-// Begitu true, semua pembaca langsung kembali dan menu keluar ke main -> dealokasi rapi.
+// jadi true kalau input sudah habis (Ctrl+Z)
 bool g_inputHabis = false;
 
-// Buang spasi/tab/CR di awal dan akhir (cegah " T01 " dianggap ID berbeda dari "T01").
+// hapus spasi di awal dan akhir
 string trim(const string &s) {
     const string spasi = " \t\r\n";
     size_t awal = s.find_first_not_of(spasi);
@@ -30,7 +26,7 @@ string trim(const string &s) {
     return s.substr(awal, akhir - awal + 1);
 }
 
-// Baca satu baris mentah lalu trim. Mengembalikan false jika stdin habis.
+// baca satu baris, false kalau input sudah habis
 bool bacaBaris(const string &prompt, string &hasil) {
     if (g_inputHabis) return false;
     cout << prompt;
@@ -44,21 +40,19 @@ bool bacaBaris(const string &prompt, string &hasil) {
     return true;
 }
 
-// Baca bilangan bulat; ulangi sampai SELURUH baris berupa satu bilangan bulat.
-// Saat EOF mengembalikan 0 (= "Kembali"/"Keluar" di semua menu).
+// baca bilangan bulat, diulang sampai inputnya benar
 int bacaInt(const string &prompt) {
     string s;
     while (bacaBaris(prompt, s)) {
         istringstream ss(s);
         int x;
         char sisa;
-        if (ss >> x && !(ss >> sisa)) return x;   // ada angka DAN tidak ada karakter sisa
+        if (ss >> x && !(ss >> sisa)) return x;   // input seperti "12abc" ditolak
         cout << "  [ERROR] Input harus bilangan bulat.\n";
     }
     return 0;
 }
 
-// Baca bilangan real dengan aturan yang sama (desimal pakai titik, contoh 8.5).
 float bacaFloat(const string &prompt) {
     string s;
     while (bacaBaris(prompt, s)) {
@@ -71,15 +65,13 @@ float bacaFloat(const string &prompt) {
     return 0.0f;
 }
 
-// Baca satu baris teks (boleh berisi spasi, mis. "Raiden Shogun"), sudah di-trim.
 string bacaLine(const string &prompt) {
     string s;
     bacaBaris(prompt, s);
     return s;
 }
 
-// Pilih salah satu opsi dari daftar bernomor (menghindari salah ketik elemen/role).
-// Saat EOF mengembalikan "" (pemanggil memeriksa g_inputHabis).
+// pilih dari daftar bernomor, dipakai untuk elemen dan role
 string pilihOpsi(const string &judul, const string opsi[], int n) {
     cout << judul << "\n";
     for (int i = 0; i < n; i++) cout << "    [" << (i + 1) << "] " << opsi[i] << "\n";
@@ -101,7 +93,7 @@ void tungguEnter() {
     bacaBaris("\nTekan Enter untuk lanjut...", tmp);
 }
 
-// Konfirmasi sebelum hapus. Hanya menerima y/n; saat EOF dianggap "tidak" supaya data tidak terhapus.
+// konfirmasi sebelum hapus data
 bool konfirmasi(const string &prompt) {
     string s;
     while (bacaBaris(prompt + " (y/n): ", s)) {
@@ -116,7 +108,7 @@ void belumTersedia(const string &spec) {
     cout << "  [INFO] Spec " << spec << " belum tersedia, akan hadir di Progress 3.\n";
 }
 
-// ===================== Pesan status =====================
+// Pesan hasil operasi
 
 void cetakStatusInsert(StatusInsert s, const string &objek) {
     switch (s) {
@@ -139,8 +131,7 @@ void cetakStatusRelasi(StatusRelasi s) {
     }
 }
 
-// ===================== Data dummy =====================
-
+// Data awal
 void muatDataDummy(ListTeam &LT, ListKarakter &LK) {
     infoKarakter K[] = {
         {"C01", "Xiangling",          "Pyro",    "Sub DPS",  4},
@@ -175,7 +166,7 @@ void muatDataDummy(ListTeam &LT, ListKarakter &LK) {
     int nT = sizeof(T) / sizeof(T[0]);
     for (int i = 0; i < nT; i++) insertTeam(LT, T[i]);
 
-    // Relasi: {idTeam, idKarakter}. Xingqiu (C03) di 3 team, Zhongli (C13) di 2 team.
+    // relasi: {idTeam, idKarakter}
     string R[][2] = {
         {"T01", "C01"}, {"T01", "C02"}, {"T01", "C03"}, {"T01", "C04"},
         {"T02", "C05"}, {"T02", "C06"}, {"T02", "C03"}, {"T02", "C07"},
@@ -187,8 +178,7 @@ void muatDataDummy(ListTeam &LT, ListKarakter &LK) {
     for (int i = 0; i < nR; i++) insertRelasi(LT, LK, R[i][0], R[i][1]);
 }
 
-// ===================== S1 Kelola Team =====================
-
+// Menu 1: Kelola Team
 void menuTeam(ListTeam &LT) {
     int p;
     do {
@@ -202,7 +192,7 @@ void menuTeam(ListTeam &LT) {
             X.archetype   = bacaLine("  Archetype    : ");
             X.targetFloor = bacaInt ("  Target Floor (1..12): ");
             X.rating      = bacaFloat("  Rating (0.0..10.0): ");
-            if (g_inputHabis) break;   // EOF di tengah form: jangan insert data setengah jadi
+            if (g_inputHabis) break;
             cetakStatusInsert(insertTeam(LT, X), "team");
         } else if (p == 2) {
             string id = bacaLine("  ID Team: ");
@@ -214,7 +204,7 @@ void menuTeam(ListTeam &LT) {
                 cout << "  Team " << P->info.idTeam << " (" << P->info.namaTeam << ") akan dihapus, "
                      << countRelasiTeam(P) << " relasi ikut terhapus. Data karakter tetap ada.\n";
                 if (konfirmasi("  Lanjut hapus?")) {
-                    deleteTeam(LT, id);      // P tidak boleh dipakai lagi setelah ini
+                    deleteTeam(LT, id);
                     cout << "  [OK] Team " << id << " berhasil dihapus.\n";
                 } else {
                     cout << "  [BATAL] Team tidak dihapus.\n";
@@ -244,8 +234,7 @@ void menuTeam(ListTeam &LT) {
     } while (p != 0);
 }
 
-// ===================== S2 Kelola Karakter =====================
-
+// Menu 2: Kelola Karakter
 void menuKarakter(ListKarakter &LK, ListTeam &LT) {
     const string ELEMEN[] = {"Pyro", "Hydro", "Electro", "Cryo", "Anemo", "Geo", "Dendro"};
     const string ROLE[]   = {"Main DPS", "Sub DPS", "Support", "Healer"};
@@ -261,7 +250,7 @@ void menuKarakter(ListKarakter &LK, ListTeam &LT) {
             X.elemen     = pilihOpsi("  Elemen:", ELEMEN, 7);
             X.role       = pilihOpsi("  Role:", ROLE, 4);
             X.rarity     = bacaInt("  Rarity (4/5): ");
-            if (g_inputHabis) break;   // EOF di tengah form: jangan insert data setengah jadi
+            if (g_inputHabis) break;
             cetakStatusInsert(insertKarakter(LK, X), "karakter");
         } else if (p == 2) {
             string id = bacaLine("  ID Karakter: ");
@@ -273,7 +262,7 @@ void menuKarakter(ListKarakter &LK, ListTeam &LT) {
                 cout << "  Karakter " << C->info.idKarakter << " (" << C->info.nama << ") akan dihapus, "
                      << countRelasiKarakter(LT, C) << " relasi ikut terhapus. Data team tetap ada.\n";
                 if (konfirmasi("  Lanjut hapus?")) {
-                    deleteKarakter(LK, LT, id);   // C tidak boleh dipakai lagi setelah ini
+                    deleteKarakter(LK, LT, id);
                     cout << "  [OK] Karakter " << id << " berhasil dihapus.\n";
                 } else {
                     cout << "  [BATAL] Karakter tidak dihapus.\n";
@@ -298,8 +287,7 @@ void menuKarakter(ListKarakter &LK, ListTeam &LT) {
     } while (p != 0);
 }
 
-// ===================== S3 Komposisi Tim =====================
-
+// Menu 3: Komposisi Tim
 void menuKomposisi(ListTeam &LT, ListKarakter &LK) {
     int p;
     do {
@@ -339,8 +327,7 @@ void menuKomposisi(ListTeam &LT, ListKarakter &LK) {
     } while (p != 0);
 }
 
-// ===================== S4 Laporan =====================
-
+// Menu 4: Laporan & Statistik
 void menuLaporan(const ListTeam &LT, const ListKarakter &LK) {
     int p;
     do {
@@ -377,8 +364,6 @@ void menuLaporan(const ListTeam &LT, const ListKarakter &LK) {
     } while (p != 0);
 }
 
-// ===================== Main =====================
-
 int main() {
     ListTeam LT;
     ListKarakter LK;
@@ -403,7 +388,7 @@ int main() {
         }
     } while (p != 0);
 
-    // Urutan dealokasi: relasi & team dulu, baru karakter (tidak ada relasi yang menunjuk karakter terhapus).
+    // team dan relasinya dihapus dulu, baru karakter
     destroyListTeam(LT);
     destroyListKarakter(LK);
     cout << "Semua memori dibebaskan. Sampai jumpa!\n";
