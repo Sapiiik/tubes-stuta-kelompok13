@@ -104,10 +104,6 @@ bool konfirmasi(const string &prompt) {
     return false;
 }
 
-void belumTersedia(const string &spec) {
-    cout << "  [INFO] Spec " << spec << " belum tersedia, akan hadir di Progress 3.\n";
-}
-
 // Pesan hasil operasi
 
 void cetakStatusInsert(StatusInsert s, const string &objek) {
@@ -319,7 +315,11 @@ void menuKomposisi(ListTeam &LT, ListKarakter &LK) {
             if (g_inputHabis) break;
             if (!showKarakterDariTeam(LT, t)) cetakStatusRelasi(REL_TEAM_TIDAK_ADA);
         } else if (p == 5) {
-            belumTersedia("s");
+            string t    = bacaLine("  ID Team           : ");
+            string lama = bacaLine("  ID Karakter Lama  : ");
+            string baru = bacaLine("  ID Karakter Baru  : ");
+            if (g_inputHabis) break;
+            cetakStatusRelasi(editRelasi(LT, LK, t, lama, baru));
         } else if (p != 0) {
             pilihanTidakAda(5);
         }
@@ -338,13 +338,13 @@ void menuLaporan(const ListTeam &LT, const ListKarakter &LK) {
         if (p == 1) {
             showTeamDanKarakter(LT);
         } else if (p == 2) {
-            belumTersedia("n");
+            showKarakterDanTeam(LK, LT);
         } else if (p == 3) {
             string k = bacaLine("  ID Karakter : ");
             if (g_inputHabis) break;
             if (!showTeamDariKarakter(LK, LT, k)) cetakStatusRelasi(REL_KARAKTER_TIDAK_ADA);
         } else if (p == 4) {
-            belumTersedia("p");
+            showCountRelasiSemuaTeam(LT);
         } else if (p == 5) {
             string k = bacaLine("  ID Karakter : ");
             if (g_inputHabis) break;

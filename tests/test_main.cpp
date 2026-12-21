@@ -543,6 +543,119 @@ void testQueryP2() {   // spec l, m, o, q, r
     destroyListTeam(LT); destroyListKarakter(LK);
 }
 
+// cari karakter di slot ke-k (mulai 1) milik team P
+static adrKarakter slotKe(adrTeam P, int k) {
+    adrRelasi R = P->firstRelasi;
+    for (int i = 1; i < k && R != nullptr; i++) R = R->next;
+    return R == nullptr ? nullptr : R->child;
+}
+
+void testP3ListKosong() {   // n, p, s pada list kosong
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    { TangkapCout t; showKarakterDanTeam(LK, LT); CEK(t.isi().find("Belum ada karakter.") != string::npos); }
+    { TangkapCout t; showCountRelasiSemuaTeam(LT); CEK(t.isi().find("Belum ada team.") != string::npos); }
+    CEK(editRelasi(LT, LK, "T01", "C01", "C02") == REL_TEAM_TIDAK_ADA);
+    cout << "[LULUS] n p s list kosong\n";
+}
+
+void testShowKarakterDanTeam() {   // spec n
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    muatDummy(LT, LK);
+    {
+        TangkapCout t; showKarakterDanTeam(LK, LT);
+        string s = t.isi();
+        CEK(hitungBaris(s) == 18);                                         // satu baris per karakter
+        CEK(s.find("[C03] Xingqiu : T01, T02, T04") != string::npos);      // dipakai 3 team, urut list team
+        CEK(s.find("[C13] Zhongli : T04, T05") != string::npos);
+        CEK(s.find("[C01] Xiangling : T01\n") != string::npos);
+        CEK(s.find("[C16] Fischl : (belum dipakai team mana pun)") != string::npos);
+        CEK(s.find("[C01]") < s.find("[C18]"));                           // urutan list karakter
+    }
+    // setelah karakter dikeluarkan, daftarnya ikut berubah
+    CEK(deleteRelasi(LT, LK, "T02", "C03") == REL_OK);
+    { TangkapCout t; showKarakterDanTeam(LK, LT); CEK(t.isi().find("[C03] Xingqiu : T01, T04\n") != string::npos); }
+    // karakter ada tapi belum ada team sama sekali
+    ListTeam kosong; createListTeam(kosong);
+    { TangkapCout t; showKarakterDanTeam(LK, kosong); CEK(t.isi().find("[C03] Xingqiu : (belum dipakai team mana pun)") != string::npos); }
+    destroyListTeam(LT); destroyListKarakter(LK);
+    cout << "[LULUS] n show karakter dan team\n";
+}
+
+void testShowCountRelasi() {   // spec p
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    muatDummy(LT, LK);
+    CEK(insertTeam(LT, team("T06", "Cadangan", "Lain", 5, 5.0f)) == INS_OK);
+    {
+        TangkapCout t; showCountRelasiSemuaTeam(LT);
+        string s = t.isi();
+        CEK(hitungBaris(s) == 7);                                          // 6 team + baris total
+        CEK(s.find("T01") < s.find("T05") && s.find("T05") < s.find("T06"));
+        CEK(s.find(": 4/4") != string::npos);
+        CEK(s.find("Mono Geo") != string::npos && s.find(": 3/4") != string::npos);
+        CEK(s.find(": 0/4") != string::npos);                             // team tanpa anggota
+        CEK(s.find("Total relasi semua team: 19") != string::npos);
+    }
+    CEK(deleteTeam(LT, "T01"));
+    { TangkapCout t; showCountRelasiSemuaTeam(LT); CEK(t.isi().find("Total relasi semua team: 15") != string::npos); }
+    destroyListTeam(LT); destroyListKarakter(LK);
+    cout << "[LULUS] p count relasi semua team\n";
+}
+
+void testEditRelasi() {   // spec s
+    ListTeam LT; ListKarakter LK;
+    createListTeam(LT); createListKarakter(LK);
+    muatDummy(LT, LK);
+    adrTeam T01 = findTeam(LT, "T01");
+
+    // semua kasus error: tidak ada yang berubah
+    CEK(editRelasi(LT, LK, "T99", "C01", "C16") == REL_TEAM_TIDAK_ADA);
+    CEK(editRelasi(LT, LK, "T01", "C99", "C16") == REL_KARAKTER_TIDAK_ADA);
+    CEK(editRelasi(LT, LK, "T01", "C01", "C99") == REL_KARAKTER_BARU_TIDAK_ADA);
+    CEK(editRelasi(LT, LK, "T01", "C01", "C01") == REL_KARAKTER_SAMA);
+    CEK(editRelasi(LT, LK, "T01", "C16", "C17") == REL_BUKAN_ANGGOTA);   // lama bukan anggota
+    CEK(editRelasi(LT, LK, "T01", "C01", "C02") == REL_DUPLIKAT);        // baru sudah anggota
+    // urutan cek: team dulu, lalu karakter lama, lalu karakter baru
+    CEK(editRelasi(LT, LK, "T99", "C99", "C99") == REL_TEAM_TIDAK_ADA);
+    CEK(editRelasi(LT, LK, "T01", "C99", "C98") == REL_KARAKTER_TIDAK_ADA);
+    CEK(editRelasi(LT, LK, "T01", "C16", "C16") == REL_KARAKTER_SAMA);   // sama dicek sebelum keanggotaan
+    CEK(slotKe(T01, 1) == findKarakter(LK, "C01") && countRelasiTeam(T01) == 4);
+
+    // team penuh 4/4: tetap boleh ganti, slot dan jumlah tetap
+    adrRelasi R3 = T01->firstRelasi->next->next;
+    CEK(editRelasi(LT, LK, "T01", "C03", "C16") == REL_OK);
+    CEK(countRelasiTeam(T01) == 4);
+    CEK(T01->firstRelasi->next->next == R3);                            // node relasi yang sama (in-place)
+    CEK(slotKe(T01, 3) == findKarakter(LK, "C16"));
+    CEK(slotKe(T01, 1) == findKarakter(LK, "C01") && slotKe(T01, 4) == findKarakter(LK, "C04"));
+    CEK(findRelasi(T01, findKarakter(LK, "C03")) == nullptr);
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C03")) == 2);          // masih di T02, T04
+    CEK(countRelasiKarakter(LT, findKarakter(LK, "C16")) == 1);
+    CEK(countKarakterTanpaRelasi(LK, LT) == 2);                        // Fischl sekarang dipakai
+
+    // slot pertama dan terakhir
+    CEK(editRelasi(LT, LK, "T01", "C01", "C17") == REL_OK);
+    CEK(slotKe(T01, 1) == findKarakter(LK, "C17"));
+    CEK(editRelasi(LT, LK, "T01", "C04", "C18") == REL_OK);
+    CEK(slotKe(T01, 4) == findKarakter(LK, "C18"));
+    CEK(countKarakterTanpaRelasi(LK, LT) == 2);                        // C01 dan C04 tidak dipakai lagi
+
+    // ganti balik, lalu team yang tidak penuh
+    CEK(editRelasi(LT, LK, "T01", "C17", "C01") == REL_OK);
+    CEK(slotKe(T01, 1) == findKarakter(LK, "C01"));
+    CEK(editRelasi(LT, LK, "T05", "C14", "C18") == REL_OK);
+    CEK(countRelasiTeam(findTeam(LT, "T05")) == 3);
+
+    // karakter yang dihapus tidak bisa dipakai sebagai pengganti
+    CEK(deleteKarakter(LK, LT, "C17"));
+    CEK(editRelasi(LT, LK, "T01", "C01", "C17") == REL_KARAKTER_BARU_TIDAK_ADA);
+    destroyListTeam(LT); destroyListKarakter(LK);
+    CEK(LT.first == nullptr && LK.first == nullptr);
+    cout << "[LULUS] s edit relasi\n";
+}
+
 int main() {
     cout << "=== Test Progress 1 (a b c f g h i j k) ===\n";
     testListKosong();
@@ -568,6 +681,12 @@ int main() {
     testDeleteTeam();
     testDeleteKarakter();
     testQueryP2();
+
+    cout << "\n=== Test Progress 3 (n p s) ===\n";
+    testP3ListKosong();
+    testShowKarakterDanTeam();
+    testShowCountRelasi();
+    testEditRelasi();
 
     cout << "\nSEMUA TEST LULUS (" << g_lulus << " assert).\n";
     return 0;

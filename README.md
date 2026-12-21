@@ -50,4 +50,6 @@ Laporan ada di `docs/laporan/`.
 |---|---|---|
 | Progress 1 | a, b, c, f, g, h, i, j, k | Selesai |
 | Progress 2 | d, e, l, m, o, q, r | Selesai |
-| Progress 3 | n, p, s | Belum |
+| Progress 3 | n, p, s | Selesai |
+
+Semua 19 spesifikasi (a sampai s) sudah selesai (100%).

@@ -284,4 +284,32 @@ void destroyListKarakter(ListKarakter &L) {
     L.first = nullptr;
 }
 
-// TODO Progress 3: showKarakterDanTeam (n)
+// n. tampilkan semua karakter beserta team yang memakainya
+// untuk setiap karakter, semua team dicek satu per satu
+void showKarakterDanTeam(const ListKarakter &LK, const ListTeam &LT) {
+    if (LK.first == nullptr) {
+        cout << "Belum ada karakter." << endl;
+        return;
+    }
+    adrKarakter C = LK.first;
+    while (C != nullptr) {
+        cout << "[" << C->info.idKarakter << "] " << C->info.nama << " : ";
+        int n = 0;
+        adrTeam P = LT.first;
+        while (P != nullptr) {
+            if (findRelasi(P, C) != nullptr) {
+                if (n > 0) {
+                    cout << ", ";
+                }
+                cout << P->info.idTeam;
+                n++;
+            }
+            P = P->next;
+        }
+        if (n == 0) {
+            cout << "(belum dipakai team mana pun)";
+        }
+        cout << endl;
+        C = C->next;
+    }
+}
