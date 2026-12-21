@@ -566,19 +566,33 @@ void testShowKarakterDanTeam() {   // spec n
     {
         TangkapCout t; showKarakterDanTeam(LK, LT);
         string s = t.isi();
-        CEK(hitungBaris(s) == 18);                                         // satu baris per karakter
-        CEK(s.find("[C03] Xingqiu : T01, T02, T04") != string::npos);      // dipakai 3 team, urut list team
-        CEK(s.find("[C13] Zhongli : T04, T05") != string::npos);
-        CEK(s.find("[C01] Xiangling : T01\n") != string::npos);
-        CEK(s.find("[C16] Fischl : (belum dipakai team mana pun)") != string::npos);
+        // 18 baris judul karakter + 17 baris kosong pemisah + 19 baris team + 3 karakter tanpa team
+        CEK(hitungBaris(s) == 57);
+        CEK(s.find("[C03] Xingqiu (Hydro, Sub DPS, 4*)\n"
+                   "  1. T01 - National (National)\n"
+                   "  2. T02 - Hyperbloom (Hyperbloom)\n"
+                   "  3. T04 - Hu Tao Double Hydro (Vaporize)\n") != string::npos);   // urut list team
+        CEK(s.find("[C13] Zhongli (Geo, Support, 5*)\n"
+                   "  1. T04 - Hu Tao Double Hydro (Vaporize)\n"
+                   "  2. T05 - Mono Geo (Mono Geo)\n") != string::npos);
+        CEK(s.find("[C01] Xiangling (Pyro, Sub DPS, 4*)\n  1. T01 - National (National)\n\n") != string::npos);
+        CEK(s.find("[C16] Fischl (Electro, Sub DPS, 4*)\n  (belum dipakai team mana pun)\n") != string::npos);
         CEK(s.find("[C01]") < s.find("[C18]"));                           // urutan list karakter
+        CEK(s.substr(s.size() - 2) != "\n\n");                           // tanpa baris kosong di akhir
     }
-    // setelah karakter dikeluarkan, daftarnya ikut berubah
+    // setelah karakter dikeluarkan, daftarnya ikut berubah dan nomornya urut lagi
     CEK(deleteRelasi(LT, LK, "T02", "C03") == REL_OK);
-    { TangkapCout t; showKarakterDanTeam(LK, LT); CEK(t.isi().find("[C03] Xingqiu : T01, T04\n") != string::npos); }
+    {
+        TangkapCout t; showKarakterDanTeam(LK, LT);
+        string s = t.isi();
+        CEK(s.find("[C03] Xingqiu (Hydro, Sub DPS, 4*)\n"
+                   "  1. T01 - National (National)\n"
+                   "  2. T04 - Hu Tao Double Hydro (Vaporize)\n\n") != string::npos);
+        CEK(s.find("T02 - Hyperbloom (Hyperbloom)\n  3.") == string::npos);
+    }
     // karakter ada tapi belum ada team sama sekali
     ListTeam kosong; createListTeam(kosong);
-    { TangkapCout t; showKarakterDanTeam(LK, kosong); CEK(t.isi().find("[C03] Xingqiu : (belum dipakai team mana pun)") != string::npos); }
+    { TangkapCout t; showKarakterDanTeam(LK, kosong); CEK(t.isi().find("[C03] Xingqiu (Hydro, Sub DPS, 4*)\n  (belum dipakai team mana pun)") != string::npos); }
     destroyListTeam(LT); destroyListKarakter(LK);
     cout << "[LULUS] n show karakter dan team\n";
 }
@@ -591,15 +605,21 @@ void testShowCountRelasi() {   // spec p
     {
         TangkapCout t; showCountRelasiSemuaTeam(LT);
         string s = t.isi();
-        CEK(hitungBaris(s) == 7);                                          // 6 team + baris total
+        CEK(hitungBaris(s) == 8);                                          // header + garis + 6 team
+        CEK(s.find("ID      Nama Team             Anggota\n") == 0);
+        CEK(s.find(string(37, '-') + "\n") != string::npos);
         CEK(s.find("T01") < s.find("T05") && s.find("T05") < s.find("T06"));
-        CEK(s.find(": 4/4") != string::npos);
-        CEK(s.find("Mono Geo") != string::npos && s.find(": 3/4") != string::npos);
-        CEK(s.find(": 0/4") != string::npos);                             // team tanpa anggota
-        CEK(s.find("Total relasi semua team: 19") != string::npos);
+        CEK(s.find("T01     National              4/4\n") != string::npos);
+        CEK(s.find("T05     Mono Geo              3/4\n") != string::npos);
+        CEK(s.find("T06     Cadangan              0/4\n") != string::npos);  // team tanpa anggota
     }
     CEK(deleteTeam(LT, "T01"));
-    { TangkapCout t; showCountRelasiSemuaTeam(LT); CEK(t.isi().find("Total relasi semua team: 15") != string::npos); }
+    {
+        TangkapCout t; showCountRelasiSemuaTeam(LT);
+        string s = t.isi();
+        CEK(hitungBaris(s) == 7 && s.find("T01") == string::npos);
+        CEK(s.find("T02     Hyperbloom            4/4\n") != string::npos);
+    }
     destroyListTeam(LT); destroyListKarakter(LK);
     cout << "[LULUS] p count relasi semua team\n";
 }
