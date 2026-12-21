@@ -292,6 +292,60 @@ void showTeamDanKarakter(const ListTeam &L) {
     cout.flags(flagLama);
 }
 
+// p. tampilkan jumlah anggota setiap team (n/4)
+void showCountRelasiSemuaTeam(const ListTeam &L) {
+    if (L.first == nullptr) {
+        cout << "Belum ada team." << endl;
+        return;
+    }
+    ios::fmtflags flagLama = cout.flags();
+    cout << left
+         << setw(8)  << "ID"
+         << setw(22) << "Nama Team"
+         << "Anggota" << endl;
+    cout << string(37, '-') << endl;
+    adrTeam P = L.first;
+    while (P != nullptr) {
+        cout << left
+             << setw(8)  << P->info.idTeam
+             << setw(22) << P->info.namaTeam
+             << countRelasiTeam(P) << "/" << MAX_ANGGOTA << endl;
+        P = P->next;
+    }
+    cout.flags(flagLama);
+}
+
+// s. edit relasi: ganti karakter lama dengan karakter baru di team yang sama
+// node relasi tidak dibuat atau dihapus, hanya pointer child-nya yang diganti,
+// jadi urutan slot tetap dan team yang sudah 4/4 tetap bisa diedit
+StatusRelasi editRelasi(ListTeam &LT, const ListKarakter &LK, const string &idTeam,
+                        const string &idKarakterLama, const string &idKarakterBaru) {
+    adrTeam P = findTeam(LT, idTeam);
+    if (P == nullptr) {
+        return REL_TEAM_TIDAK_ADA;
+    }
+    adrKarakter lama = findKarakter(LK, idKarakterLama);
+    if (lama == nullptr) {
+        return REL_KARAKTER_TIDAK_ADA;
+    }
+    adrKarakter baru = findKarakter(LK, idKarakterBaru);
+    if (baru == nullptr) {
+        return REL_KARAKTER_BARU_TIDAK_ADA;
+    }
+    if (lama == baru) {
+        return REL_KARAKTER_SAMA;
+    }
+    adrRelasi R = findRelasi(P, lama);
+    if (R == nullptr) {
+        return REL_BUKAN_ANGGOTA;
+    }
+    if (findRelasi(P, baru) != nullptr) {
+        return REL_DUPLIKAT;
+    }
+    R->child = baru;
+    return REL_OK;
+}
+
 // Hapus semua team beserta relasinya
 void destroyListTeam(ListTeam &L) {
     adrTeam P = L.first;
@@ -305,52 +359,4 @@ void destroyListTeam(ListTeam &L) {
     L.first = nullptr;
 }
 
-// p. tampilkan jumlah anggota setiap team
-void showCountRelasiSemuaTeam(const ListTeam &L) {
-    if (L.first == nullptr) {
-        cout << "Belum ada team." << endl;
-        return;
-    }
-    ios::fmtflags flagLama = cout.flags();
-    int total = 0;
-    adrTeam P = L.first;
-    while (P != nullptr) {
-        int n = countRelasiTeam(P);
-        cout << left << "  " << setw(6) << P->info.idTeam << setw(22) << P->info.namaTeam
-             << ": " << n << "/" << MAX_ANGGOTA << endl;
-        total += n;
-        P = P->next;
-    }
-    cout << "  Total relasi semua team: " << total << endl;
-    cout.flags(flagLama);
-}
 
-// s. ganti karakter lama dengan karakter baru di team yang sama
-// cukup ganti pointer child, jadi urutan slot dan jumlah anggota tidak berubah
-StatusRelasi editRelasi(ListTeam &LT, const ListKarakter &LK, const string &idTeam,
-                        const string &idKarakterLama, const string &idKarakterBaru) {
-    adrTeam P = findTeam(LT, idTeam);
-    if (P == nullptr) {
-        return REL_TEAM_TIDAK_ADA;
-    }
-    adrKarakter CLama = findKarakter(LK, idKarakterLama);
-    if (CLama == nullptr) {
-        return REL_KARAKTER_TIDAK_ADA;
-    }
-    adrKarakter CBaru = findKarakter(LK, idKarakterBaru);
-    if (CBaru == nullptr) {
-        return REL_KARAKTER_BARU_TIDAK_ADA;
-    }
-    if (CLama == CBaru) {
-        return REL_KARAKTER_SAMA;
-    }
-    adrRelasi R = findRelasi(P, CLama);
-    if (R == nullptr) {
-        return REL_BUKAN_ANGGOTA;
-    }
-    if (findRelasi(P, CBaru) != nullptr) {
-        return REL_DUPLIKAT;
-    }
-    R->child = CBaru;
-    return REL_OK;
-}

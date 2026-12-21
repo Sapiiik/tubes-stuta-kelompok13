@@ -199,6 +199,37 @@ void showAllKarakter(const ListKarakter &L) {
     }
 }
 
+// n. show semua karakter beserta team yang memakainya
+// karakter tidak punya pointer ke team, jadi untuk tiap karakter semua team dicek satu per satu
+void showKarakterDanTeam(const ListKarakter &LK, const ListTeam &LT) {
+    if (LK.first == nullptr) {
+        cout << "Belum ada karakter." << endl;
+        return;
+    }
+    adrKarakter C = LK.first;
+    while (C != nullptr) {
+        cout << "[" << C->info.idKarakter << "] " << C->info.nama
+             << " (" << C->info.elemen << ", " << C->info.role << ", " << C->info.rarity << "*)" << endl;
+        int n = 0;
+        adrTeam P = LT.first;
+        while (P != nullptr) {
+            if (findRelasi(P, C) != nullptr) {
+                n++;
+                cout << "  " << n << ". " << P->info.idTeam << " - " << P->info.namaTeam
+                     << " (" << P->info.archetype << ")" << endl;
+            }
+            P = P->next;
+        }
+        if (n == 0) {
+            cout << "  (belum dipakai team mana pun)" << endl;
+        }
+        if (C->next != nullptr) {
+            cout << endl;
+        }
+        C = C->next;
+    }
+}
+
 // q. hitung jumlah team yang memakai karakter C
 // karakter tidak punya pointer ke team, jadi semua team dicek satu per satu
 int countRelasiKarakter(const ListTeam &LT, adrKarakter C) {
@@ -284,32 +315,3 @@ void destroyListKarakter(ListKarakter &L) {
     L.first = nullptr;
 }
 
-// n. tampilkan semua karakter beserta team yang memakainya
-// untuk setiap karakter, semua team dicek satu per satu
-void showKarakterDanTeam(const ListKarakter &LK, const ListTeam &LT) {
-    if (LK.first == nullptr) {
-        cout << "Belum ada karakter." << endl;
-        return;
-    }
-    adrKarakter C = LK.first;
-    while (C != nullptr) {
-        cout << "[" << C->info.idKarakter << "] " << C->info.nama << " : ";
-        int n = 0;
-        adrTeam P = LT.first;
-        while (P != nullptr) {
-            if (findRelasi(P, C) != nullptr) {
-                if (n > 0) {
-                    cout << ", ";
-                }
-                cout << P->info.idTeam;
-                n++;
-            }
-            P = P->next;
-        }
-        if (n == 0) {
-            cout << "(belum dipakai team mana pun)";
-        }
-        cout << endl;
-        C = C->next;
-    }
-}

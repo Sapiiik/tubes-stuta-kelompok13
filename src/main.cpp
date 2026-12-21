@@ -315,11 +315,19 @@ void menuKomposisi(ListTeam &LT, ListKarakter &LK) {
             if (g_inputHabis) break;
             if (!showKarakterDariTeam(LT, t)) cetakStatusRelasi(REL_TEAM_TIDAK_ADA);
         } else if (p == 5) {
-            string t    = bacaLine("  ID Team           : ");
-            string lama = bacaLine("  ID Karakter Lama  : ");
-            string baru = bacaLine("  ID Karakter Baru  : ");
+            string t = bacaLine("  ID Team           : ");
+            string lama = bacaLine("  ID Karakter lama  : ");
+            string baru = bacaLine("  ID Karakter baru  : ");
             if (g_inputHabis) break;
-            cetakStatusRelasi(editRelasi(LT, LK, t, lama, baru));
+            StatusRelasi st = editRelasi(LT, LK, t, lama, baru);
+            if (st == REL_OK) {
+                cout << "  [OK] " << findKarakter(LK, lama)->info.nama << " diganti "
+                     << findKarakter(LK, baru)->info.nama << " di team "
+                     << findTeam(LT, t)->info.namaTeam << ".\n";
+                showKarakterDariTeam(LT, t);
+            } else {
+                cetakStatusRelasi(st);
+            }
         } else if (p != 0) {
             pilihanTidakAda(5);
         }
